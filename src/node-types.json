@@ -4,6 +4,10 @@
     "named": true,
     "subtypes": [
       {
+        "type": "anonymous_struct",
+        "named": true
+      },
+      {
         "type": "array_literal",
         "named": true
       },
@@ -140,7 +144,15 @@
         "required": true,
         "types": [
           {
+            "type": "!",
+            "named": false
+          },
+          {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -174,6 +186,22 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "anonymous_struct",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "zig_block",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -344,6 +372,14 @@
           {
             "type": "identifier",
             "named": true
+          },
+          {
+            "type": "record_type",
+            "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       },
@@ -496,6 +532,16 @@
             "named": true
           }
         ]
+      },
+      "type_arguments": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_arguments",
+            "named": true
+          }
+        ]
       }
     }
   },
@@ -571,7 +617,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "field_access",
@@ -602,6 +648,14 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "record_type",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -1071,7 +1125,7 @@
     "named": true,
     "fields": {
       "discharge": {
-        "multiple": false,
+        "multiple": true,
         "required": false,
         "types": [
           {
@@ -1081,7 +1135,7 @@
         ]
       },
       "mint": {
-        "multiple": false,
+        "multiple": true,
         "required": false,
         "types": [
           {
@@ -1091,7 +1145,7 @@
         ]
       },
       "owner": {
-        "multiple": false,
+        "multiple": true,
         "required": false,
         "types": [
           {
@@ -1105,11 +1159,19 @@
         ]
       },
       "state": {
-        "multiple": false,
+        "multiple": true,
         "required": false,
         "types": [
           {
+            "type": "discard",
+            "named": true
+          },
+          {
             "type": "phantom_name",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -1227,6 +1289,10 @@
       "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "anonymous_struct",
+          "named": true
+        },
         {
           "type": "array_literal",
           "named": true
@@ -1870,6 +1936,11 @@
     }
   },
   {
+    "type": "wildcard",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "zig_block",
     "named": true,
     "fields": {},
@@ -2206,6 +2277,10 @@
   {
     "type": "true",
     "named": false
+  },
+  {
+    "type": "type_arguments",
+    "named": true
   },
   {
     "type": "usingnamespace",

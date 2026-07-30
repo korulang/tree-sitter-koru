@@ -233,8 +233,13 @@ module.exports = grammar({
       field('function', choice(
         $.qualified_name, $.field_access, $.module_path, $.identifier,
       )),
+      optional(field('type_arguments', $.type_arguments)),
       field('arguments', $.argument_list),
     )),
+
+    // `[T:u32;N:1024]` — required to hold a colon so it cannot be read as an
+    // index expression or an array literal.
+    type_arguments: _ => token(/\[[a-zA-Z_$][a-zA-Z0-9_$]*:[^\]]*\]/),
 
     // `std/io:print.blk { …text… }` — a template block, not code.
     template_call: $ => prec(3, seq(
@@ -274,7 +279,7 @@ module.exports = grammar({
       optional(field('guard', $.guard)),
       optional(choice(
         seq('|>', field('body', $._flow_chain)),
-        seq('=>', field('maps_to', $.identifier)),
+        seq('=>', field('maps_to', $.identifier), optional(field('value', $._expression))),
         seq('->', field('value', $._expression)),
       )),
     )),
@@ -312,7 +317,7 @@ module.exports = grammar({
     )),
 
     annotation: $ => seq(
-      field('name', $.identifier),
+      field('name', choice($.identifier, $.wildcard, '!')),
       optional($.argument_list),
     ),
 
@@ -344,7 +349,10 @@ module.exports = grammar({
       $.builtin_type,
       $.index_expression,
       $.pointer_type,
+      $.anonymous_struct,
     ),
+
+    anonymous_struct: $ => seq('.', field('body', $.zig_block)),
 
     // `*std/string:String<std/string:instance!>` in value position — a store
     // column naming an owned, phantom-tracked type.
@@ -506,16 +514,18 @@ module.exports = grammar({
     zig_type_fragment: _ => token(prec(-1, /\[[^\]]*\][a-zA-Z_0-9:*\[\]]*/)),
 
     // `<allocated!>` mints an obligation, `<!allocated>` discharges it.
-    phantom_state: $ => seq(
-      '<',
+    phantom_state: $ => seq('<', sep($._phantom_term, '|'), '>'),
+
+    _phantom_term: $ => seq(
       optional(seq(field('owner', choice($.module_path, $.identifier)), ':')),
       choice(
         seq(field('mint', $.phantom_name), '!'),
         seq('!', field('discharge', $.phantom_name)),
-        field('state', $.phantom_name),
+        field('state', choice($.phantom_name, $.discard, $.wildcard)),
       ),
-      '>',
     ),
+
+    wildcard: _ => '*',
 
     // Phantom names admit a prime — `M'_` names a variable state.
     phantom_name: _ => token(/[a-zA-Z_$][a-zA-Z0-9_$']*(-[a-zA-Z0-9_$']+)*/),
@@ -536,11 +546,11 @@ module.exports = grammar({
     template_text: $ => $.template_body,
 
     // `| counted { c, e } |> …` — an arm may destructure its payload.
-    _arm_binding: $ => choice($.identifier, $.discard, $.destructure_binding),
+    _arm_binding: $ => choice($.identifier, $.discard, $.destructure_binding, $.record_type, $.wildcard),
 
     destructure_binding: $ => seq(
       '{',
-      commaSep(choice($.field_access, $.identifier)),
+      sep(choice($.field_access, $.identifier), ','),
       optional(','),
       '}',
     ),
