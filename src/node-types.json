@@ -76,6 +76,10 @@
         "named": true
       },
       {
+        "type": "typed_array_literal",
+        "named": true
+      },
+      {
         "type": "typed_literal",
         "named": true
       },
@@ -93,10 +97,6 @@
     "type": "_item",
     "named": true,
     "subtypes": [
-      {
-        "type": "capture_declaration",
-        "named": true
-      },
       {
         "type": "const_declaration",
         "named": true
@@ -530,6 +530,10 @@
           {
             "type": "_expression",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       }
@@ -621,22 +625,6 @@
         "types": [
           {
             "type": "type_arguments",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "capture_declaration",
-    "named": true,
-    "fields": {
-      "bindings": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "record_literal",
             "named": true
           }
         ]
@@ -1002,6 +990,21 @@
     }
   },
   {
+    "type": "generic_arguments",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "_expression",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "guard",
     "named": true,
     "fields": {
@@ -1071,6 +1074,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "index_expression",
             "named": true
           },
           {
@@ -1440,6 +1447,10 @@
           "named": true
         },
         {
+          "type": "typed_array_literal",
+          "named": true
+        },
+        {
           "type": "typed_literal",
           "named": true
         },
@@ -1464,6 +1475,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "index_expression",
             "named": true
           },
           {
@@ -1643,6 +1658,16 @@
     "type": "subflow_definition",
     "named": true,
     "fields": {
+      "backend": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "backend_target",
+            "named": true
+          }
+        ]
+      },
       "body": {
         "multiple": true,
         "required": true,
@@ -1675,6 +1700,20 @@
           },
           {
             "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "result": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -1945,6 +1984,10 @@
           "named": true
         },
         {
+          "type": "generic_arguments",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -1965,6 +2008,32 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "typed_array_literal",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "zig_block",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "zig_type_fragment",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -2272,10 +2341,6 @@
   {
     "type": "builtin_type",
     "named": true
-  },
-  {
-    "type": "capture",
-    "named": false
   },
   {
     "type": "comment",

@@ -60,7 +60,6 @@ module.exports = grammar({
       $.import,
       $.tor_declaration,
       $.proc_declaration,
-      $.capture_declaration,
       $.const_declaration,
       $.zig_declaration,
       $.subflow_definition,
@@ -142,13 +141,6 @@ module.exports = grammar({
       field('body', $.zig_block),
     ),
 
-    // `capture { acc: 0[i64] }`
-    capture_declaration: $ => seq(
-      optional('~'),
-      'capture',
-      field('bindings', $.record_literal),
-    ),
-
     // Koru comptime const: `const name = "World";` / `const { threshold: 42 }`
     // Zig's `const std = @import("std");` lands here too — same spelling, and
     // telling them apart needs semantics this grammar does not have.
@@ -188,8 +180,13 @@ module.exports = grammar({
       optional('~'),
       optional($.annotation_list),
       field('name', choice($.field_access, $.identifier)),
+      optional(field('backend', $.backend_target)),
       choice(
-        seq('=', field('body', $._flow_chain)),
+        seq(
+          '=',
+          field('body', $._flow_chain),
+          optional(seq('->', field('result', choice($._expression, $.wildcard)))),
+        ),
         seq('->', field('body', choice($._expression, $.wildcard))),
         seq('=>', field('body', $.identifier)),
       ),
@@ -290,7 +287,7 @@ module.exports = grammar({
       optional(field('guard', $.guard)),
       optional(choice(
         seq('|>', field('body', $._flow_chain)),
-        seq('=>', field('maps_to', $.identifier), optional(field('value', $._expression))),
+        seq('=>', field('maps_to', $.identifier), optional(field('value', choice($._expression, $.wildcard)))),
         seq('->', field('value', $._expression)),
       )),
     )),
@@ -361,9 +358,16 @@ module.exports = grammar({
       $.index_expression,
       $.pointer_type,
       $.anonymous_struct,
+      $.typed_array_literal,
     ),
 
     anonymous_struct: $ => seq('.', field('body', $.zig_block)),
+
+    // `[8][8]i64{ … }` — a sized Zig array with its initialiser attached.
+    typed_array_literal: $ => seq(
+      field('type', $.zig_type_fragment),
+      field('body', $.zig_block),
+    ),
 
     // `*std/string:String<std/string:instance!>` in value position — a store
     // column naming an owned, phantom-tracked type.
@@ -415,7 +419,9 @@ module.exports = grammar({
 
     // `todos[ui.sel]`, `enemies[r]` — row addressing into a store.
     index_expression: $ => prec.left(9, seq(
-      field('object', choice($.identifier, $.field_access, $.qualified_name)),
+      field('object', choice(
+        $.identifier, $.field_access, $.qualified_name, $.index_expression,
+      )),
       '[',
       field('index', $._expression),
       ']',
@@ -467,7 +473,7 @@ module.exports = grammar({
     )),
 
     record_field: $ => seq(
-      field('name', choice($.field_access, $.identifier, $.string)),
+      field('name', choice($.index_expression, $.field_access, $.identifier, $.string)),
       ':',
       field('value', $._expression),
     ),
@@ -524,9 +530,13 @@ module.exports = grammar({
         $.identifier,
         $.zig_type_fragment,
       ),
+      optional($.generic_arguments),
       optional($.phantom_state),
       repeat(seq('.', $.identifier)),
     )),
+
+    // `*Ring(u32, 1024)` — a type instantiated with comptime arguments.
+    generic_arguments: $ => seq('(', commaSep($._expression), ')'),
 
     builtin_type: _ => token(prec(2, choice(
       'string', 'bool', 'void', 'anyerror', 'anytype', 'any', 'usize', 'isize',
