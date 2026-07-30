@@ -41,6 +41,9 @@ module.exports = grammar({
   word: $ => $.identifier,
 
   conflicts: $ => [
+    // `-> *` is a bare wildcard; `-> *Thing` is a pointer type. Only the next
+    // token tells them apart.
+    [$.pointer_type, $.wildcard],
     [$.argument, $.zig_container],
   ],
 
@@ -149,7 +152,7 @@ module.exports = grammar({
     // Koru comptime const: `const name = "World";` / `const { threshold: 42 }`
     // Zig's `const std = @import("std");` lands here too — same spelling, and
     // telling them apart needs semantics this grammar does not have.
-    const_declaration: $ => prec(2, seq(
+    const_declaration: $ => prec.right(2, seq(
       optional('~'),
       optional('pub'),
       'const',
@@ -187,7 +190,7 @@ module.exports = grammar({
       field('name', choice($.field_access, $.identifier)),
       choice(
         seq('=', field('body', $._flow_chain)),
-        seq('->', field('body', $._expression)),
+        seq('->', field('body', choice($._expression, $.wildcard))),
         seq('=>', field('body', $.identifier)),
       ),
       repeat(choice($.branch_arm, $.effect_arm)),
@@ -258,8 +261,16 @@ module.exports = grammar({
     store_call: $ => prec(1, seq(
       field('function', choice($.qualified_name, $.module_path, $.identifier)),
       optional(field('arguments', $.argument_list)),
+      optional(field('backend', $.backend_target)),
       field('shape', $.record_literal),
     )),
+
+    // `|mlir[gpu]`, `|gpu` — which backend lowers this call.
+    backend_target: $ => seq(
+      '|',
+      field('name', $.identifier),
+      optional(seq('[', field('device', $.identifier), ']')),
+    ),
 
     argument_list: $ => seq('(', commaSep($.argument), optional(','), ')'),
 
@@ -418,10 +429,10 @@ module.exports = grammar({
     )),
 
     // `@as(i32, 5)`, `@import("std")`
-    zig_builtin: $ => seq(
+    zig_builtin: $ => prec.right(seq(
       field('name', token(seq('@', IDENT))),
       optional($.argument_list),
-    ),
+    )),
 
     // ─────────────────────────── literals ────────────────────────────
 
@@ -437,10 +448,23 @@ module.exports = grammar({
 
     record_literal: $ => seq(
       '{',
-      commaSep(choice($.record_field, $.record_literal, $.field_access, $.identifier)),
-      optional(','),
+      repeat(seq($._record_element, optional(choice(',', ';')))),
       '}',
     ),
+
+    _record_element: $ => choice(
+      $.record_field,
+      $.const_declaration,
+      $.assignment,
+      $._expression,
+    ),
+
+    // `k.mass *= 2.0` — a kernel block mutates its bound row.
+    assignment: $ => prec.right(seq(
+      field('target', $._expression),
+      field('operator', choice('=', '+=', '-=', '*=', '/=', '%=')),
+      field('value', $._expression),
+    )),
 
     record_field: $ => seq(
       field('name', choice($.field_access, $.identifier, $.string)),
@@ -511,7 +535,7 @@ module.exports = grammar({
     ))),
 
     // `[][:0]u8`, `[]const u8` — the shapes Zig leaks into signatures.
-    zig_type_fragment: _ => token(prec(-1, /\[[^\]]*\][a-zA-Z_0-9:*\[\]]*/)),
+    zig_type_fragment: _ => token(prec(-1, /\[[^\]]*\][ ]*(const[ ]+)?[a-zA-Z_0-9:*\[\]]*/)),
 
     // `<allocated!>` mints an obligation, `<!allocated>` discharges it.
     phantom_state: $ => seq('<', sep($._phantom_term, '|'), '>'),

@@ -261,6 +261,88 @@
     }
   },
   {
+    "type": "assignment",
+    "named": true,
+    "fields": {
+      "operator": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "%=",
+            "named": false
+          },
+          {
+            "type": "*=",
+            "named": false
+          },
+          {
+            "type": "+=",
+            "named": false
+          },
+          {
+            "type": "-=",
+            "named": false
+          },
+          {
+            "type": "/=",
+            "named": false
+          },
+          {
+            "type": "=",
+            "named": false
+          }
+        ]
+      },
+      "target": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "backend_target",
+    "named": true,
+    "fields": {
+      "device": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "binary_expression",
     "named": true,
     "fields": {
@@ -1411,19 +1493,19 @@
       "required": false,
       "types": [
         {
-          "type": "field_access",
+          "type": "_expression",
           "named": true
         },
         {
-          "type": "identifier",
+          "type": "assignment",
+          "named": true
+        },
+        {
+          "type": "const_declaration",
           "named": true
         },
         {
           "type": "record_field",
-          "named": true
-        },
-        {
-          "type": "record_literal",
           "named": true
         }
       ]
@@ -1490,6 +1572,16 @@
         "types": [
           {
             "type": "argument_list",
+            "named": true
+          }
+        ]
+      },
+      "backend": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "backend_target",
             "named": true
           }
         ]
@@ -1561,6 +1653,10 @@
           },
           {
             "type": "flow_step",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           },
           {
@@ -2038,6 +2134,10 @@
     "named": false
   },
   {
+    "type": "%=",
+    "named": false
+  },
+  {
     "type": "%}",
     "named": false
   },
@@ -2058,6 +2158,10 @@
     "named": false
   },
   {
+    "type": "*=",
+    "named": false
+  },
+  {
     "type": "+",
     "named": false
   },
@@ -2066,11 +2170,19 @@
     "named": false
   },
   {
+    "type": "+=",
+    "named": false
+  },
+  {
     "type": ",",
     "named": false
   },
   {
     "type": "-",
+    "named": false
+  },
+  {
+    "type": "-=",
     "named": false
   },
   {
@@ -2087,6 +2199,10 @@
   },
   {
     "type": "/",
+    "named": false
+  },
+  {
+    "type": "/=",
     "named": false
   },
   {
