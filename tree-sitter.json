@@ -1,0 +1,21 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "koru",
+      "camelcase": "Koru",
+      "scope": "source.koru",
+      "path": ".",
+      "file-types": ["k", "kz", "kjs"],
+      "highlights": ["queries/highlights.scm"],
+      "injections": ["queries/injections.scm"],
+      "injection-regex": "^koru$"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "Koru grammar for tree-sitter",
+    "links": { "repository": "https://github.com/korulang/tree-sitter-koru" }
+  }
+}

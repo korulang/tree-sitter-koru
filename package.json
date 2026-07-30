@@ -1,0 +1,17 @@
+{
+  "name": "tree-sitter-koru",
+  "version": "0.1.0",
+  "description": "Tree-sitter grammar for the Koru language",
+  "repository": "https://github.com/korulang/tree-sitter-koru",
+  "license": "MIT",
+  "main": "bindings/node",
+  "keywords": ["parser", "lexer", "koru", "tree-sitter"],
+  "devDependencies": { "tree-sitter-cli": "^0.26.11" },
+  "tree-sitter": [
+    {
+      "scope": "source.koru",
+      "file-types": ["k", "kz", "kjs"],
+      "injection-regex": "^koru$"
+    }
+  ]
+}
