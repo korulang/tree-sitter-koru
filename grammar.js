@@ -36,12 +36,11 @@ module.exports = grammar({
 
   extras: $ => [/[\s\uFEFF\u2060\u200B]/, $.comment],
 
-  externals: $ => [$.zig_body, $.template_body, $.error_sentinel],
+  externals: $ => [$.zig_body, $.template_body, $.literate_body, $.error_sentinel],
 
   word: $ => $.identifier,
 
   conflicts: $ => [
-    [$.record_literal, $.template_block],
     [$.argument, $.zig_container],
   ],
 
@@ -63,6 +62,7 @@ module.exports = grammar({
       $.zig_declaration,
       $.subflow_definition,
       $.tap_declaration,
+      $.module_annotation,
       $.flow,
     ),
 
@@ -184,7 +184,7 @@ module.exports = grammar({
     subflow_definition: $ => prec.right(2, seq(
       optional('~'),
       optional($.annotation_list),
-      field('name', choice($.event_name, $.identifier)),
+      field('name', choice($.field_access, $.identifier)),
       choice(
         seq('=', field('body', $._flow_chain)),
         seq('->', field('body', $._expression)),
@@ -230,21 +230,29 @@ module.exports = grammar({
     ),
 
     call: $ => prec(2, seq(
-      field('function', choice($.qualified_name, $.field_access, $.identifier)),
+      field('function', choice(
+        $.qualified_name, $.field_access, $.module_path, $.identifier,
+      )),
       field('arguments', $.argument_list),
     )),
 
     // `std/io:print.blk { …text… }` — a template block, not code.
     template_call: $ => prec(3, seq(
-      field('function', choice($.qualified_name, $.field_access, $.identifier)),
+      field('function', $.blk_name),
       optional(field('arguments', $.argument_list)),
       field('template', $.template_block),
     )),
 
+    // Matched whole so it outranks `module_path` on length: the trailing `blk`
+    // is what says "the braces after me are text".
+    blk_name: _ => token(prec(4,
+      /([a-zA-Z_$][a-zA-Z0-9_$]*(-[a-zA-Z0-9_$]+)*(\/[a-zA-Z_$][a-zA-Z0-9_$]*(-[a-zA-Z0-9_$]+)*)*:)?[a-zA-Z_$][a-zA-Z0-9_$.-]*blk/
+    )),
+
     // `std/store:new(counter) { clicks: 0[i64] }`
     store_call: $ => prec(1, seq(
-      field('function', $.qualified_name),
-      field('arguments', $.argument_list),
+      field('function', choice($.qualified_name, $.module_path, $.identifier)),
+      optional(field('arguments', $.argument_list)),
       field('shape', $.record_literal),
     )),
 
@@ -288,11 +296,20 @@ module.exports = grammar({
 
     // `[comptime|optimize(level: 3)]`, `[with]`. Any leading `~` belongs to the
     // item, not to the annotation — `~[profile]import …` is tilde, then list.
-    annotation_list: $ => seq(
-      '[',
-      sep($.annotation, '|'),
-      ']',
-    ),
+    annotation_list: $ => choice($.inline_annotations, $.literate_annotations),
+
+    inline_annotations: $ => seq('[', sep($.annotation, '|'), ']'),
+
+    // Prose-in-AST: `~[` opens a markdown block whose `- name` lines are the
+    // annotations and whose remaining text documents them. The body is opaque
+    // here and gets markdown injected by queries/injections.scm.
+    literate_annotations: $ => seq('[', $.literate_body, ']'),
+
+    // A `~[…]` with no item after it annotates the module itself.
+    module_annotation: $ => prec(-1, seq(
+      optional('~'),
+      $.annotation_list,
+    )),
 
     annotation: $ => seq(
       field('name', $.identifier),
@@ -323,7 +340,19 @@ module.exports = grammar({
       $.discard,
       $.parenthesized_expression,
       $.zig_builtin,
+      // A shape spells its columns as types: `std/kernel:shape(Body) { mass: f64 }`
+      $.builtin_type,
+      $.index_expression,
+      $.pointer_type,
     ),
+
+    // `*std/string:String<std/string:instance!>` in value position — a store
+    // column naming an owned, phantom-tracked type.
+    pointer_type: $ => prec.right(seq(
+      repeat1('*'),
+      choice($.qualified_name, $.module_path, $.builtin_type, $.identifier),
+      optional($.phantom_state),
+    )),
 
     // `struct { … }`, `union(enum) { … }`, `Player{ .name = … }`. Reachable
     // only as a `const` value, so the opaque block cannot shadow a record
@@ -358,9 +387,19 @@ module.exports = grammar({
     range: $ => prec.left(seq($._primary, '..', $._primary)),
 
     field_access: $ => prec.left(8, seq(
-      field('object', choice($.identifier, $.field_access, $.qualified_name)),
+      field('object', choice(
+        $.identifier, $.field_access, $.qualified_name, $.index_expression,
+      )),
       '.',
       field('field', $.identifier),
+    )),
+
+    // `todos[ui.sel]`, `enemies[r]` — row addressing into a store.
+    index_expression: $ => prec.left(9, seq(
+      field('object', choice($.identifier, $.field_access, $.qualified_name)),
+      '[',
+      field('index', $._expression),
+      ']',
     )),
 
     // `std/io:print.ln` — module path, colon, event.
@@ -390,7 +429,7 @@ module.exports = grammar({
 
     record_literal: $ => seq(
       '{',
-      commaSep($.record_field),
+      commaSep(choice($.record_field, $.record_literal, $.field_access, $.identifier)),
       optional(','),
       '}',
     ),
@@ -513,13 +552,15 @@ module.exports = grammar({
     tap_declaration: $ => prec.right(seq(
       optional('~'),
       optional($.annotation_list),
-      'tap',
+      field('verb', choice('tap', 'intercept')),
       '(',
       field('from', $.tap_pattern),
       '->',
       field('to', $.tap_pattern),
       ')',
-      optional(field('body', choice($.zig_block, $._flow_chain))),
+      optional(field('binding', seq(':', choice($.identifier, $.discard)))),
+      optional(seq('|>', field('body', $._flow_chain))),
+      optional(field('block', $.zig_block)),
       repeat(choice($.branch_arm, $.effect_arm)),
     )),
 

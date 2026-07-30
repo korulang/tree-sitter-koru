@@ -20,6 +20,7 @@
 enum TokenType {
   ZIG_BODY,
   TEMPLATE_BODY,
+  LITERATE_BODY,
   ERROR_SENTINEL,
 };
 
@@ -136,6 +137,40 @@ static bool scan_template_body(TSLexer *lexer) {
   return true;
 }
 
+/*
+ * A literate annotation block — `~[` on its own line, markdown prose and
+ * `- annotation` lines beneath it, closed by a `]` that starts a line:
+ *
+ *   ~[
+ *   # Token Grammar
+ *
+ *   - derive(parser)
+ *   ]import app/test_lib/tracer
+ *
+ * The trigger is the newline immediately after `[`. An inline `[a|b|c]` has a
+ * non-newline there, so this returns false and the inline rule takes over.
+ */
+static bool scan_literate_body(TSLexer *lexer) {
+  if (lexer->lookahead != '\n' && lexer->lookahead != '\r') return false;
+
+  bool at_line_start = false;
+  bool consumed = false;
+
+  while (lexer->lookahead != 0) {
+    if (at_line_start && lexer->lookahead == ']') {
+      break;
+    }
+    at_line_start = (lexer->lookahead == '\n');
+    advance(lexer);
+    consumed = true;
+  }
+
+  if (!consumed) return false;
+  lexer->mark_end(lexer);
+  lexer->result_symbol = LITERATE_BODY;
+  return true;
+}
+
 bool tree_sitter_koru_external_scanner_scan(void *payload, TSLexer *lexer,
                                             const bool *valid_symbols) {
   (void)payload;
@@ -144,6 +179,7 @@ bool tree_sitter_koru_external_scanner_scan(void *payload, TSLexer *lexer,
    * error recovery, where these greedy tokens would swallow the whole file. */
   if (valid_symbols[ERROR_SENTINEL]) return false;
 
+  if (valid_symbols[LITERATE_BODY] && scan_literate_body(lexer)) return true;
   if (valid_symbols[ZIG_BODY] && scan_zig_body(lexer)) return true;
   if (valid_symbols[TEMPLATE_BODY] && scan_template_body(lexer)) return true;
 
